@@ -26,12 +26,14 @@
   h1{font-size:2rem;letter-spacing:2px;margin-bottom:.5rem;}
   h1 span{color:var(--accent);}
   .hero p{color:var(--muted);margin-bottom:1.2rem;}
-  button{
-    padding:.55rem 1.4rem;font-size:.95rem;border:none;border-radius:8px;
-    background:var(--accent);color:#0f1626;cursor:pointer;
+  .hero-actions{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;}
+  a.btn,button{
+    display:inline-block;padding:.55rem 1.4rem;font-size:.95rem;border:none;border-radius:8px;
+    background:var(--accent);color:#0f1626;cursor:pointer;text-decoration:none;
     transition:transform .15s,opacity .15s;
   }
-  button:hover{transform:translateY(-2px);opacity:.9;}
+  a.btn:hover,button:hover{transform:translateY(-2px);opacity:.9;}
+  a.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);}
   #time{margin-top:1rem;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums;}
   .panel{
     background:var(--card);border:1px solid var(--border);
@@ -39,9 +41,6 @@
   }
   .panel h2{font-size:1.15rem;margin-bottom:.2rem;}
   .panel .sub{color:var(--muted);font-size:.85rem;margin-bottom:1rem;}
-  .toolbar{display:flex;gap:.6rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap;}
-  .status{color:var(--muted);font-size:.85rem;}
-  .status.error{color:#ff8a80;}
   .group{margin-bottom:1.1rem;}
   .group:last-child{margin-bottom:0;}
   .group h3{font-size:1rem;margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem;}
@@ -66,43 +65,42 @@
 <div class="wrap">
   <div class="hero">
     <h1>oss<span>hub</span>-web</h1>
-    <p>单文件网页项目 · 起步页面</p>
-    <button onclick="greet()">点我试试</button>
+    <p>单文件网页项目 · 静态快照首页</p>
+    <div class="hero-actions">
+      <a class="btn" href="repos.html">动态仓库 →</a>
+      <button onclick="greet()">点我试试</button>
+    </div>
     <div id="time"></div>
   </div>
 
   <div class="panel">
     <h2>buyili 最近 30 天更新的仓库</h2>
-    <div class="sub">数据来源：GitHub API 与 Gitee API v5（浏览器端直接请求，无需登录）</div>
-    <div class="toolbar">
-      <button onclick="loadAll()">刷新</button>
-      <span class="status" id="status"></span>
-    </div>
+    <div class="sub" id="snapshot-note">静态快照，由 scripts/gen_repos.py 生成</div>
 
     <div class="group">
       <h3>GitHub <span class="badge" id="gh-count"></span></h3>
-      <div class="repo-list" id="gh-list"><div class="status">加载中…</div></div>
+      <div class="repo-list" id="gh-list"></div>
     </div>
 
     <div class="group">
       <h3>Gitee <span class="badge" id="gt-count"></span></h3>
-      <div class="repo-list" id="gt-list"><div class="status">加载中…</div></div>
+      <div class="repo-list" id="gt-list"></div>
     </div>
   </div>
 </div>
+
+<script id="repos-data" type="application/json">{"generatedAt": "2026-12-27T09:56:12.716466+00:00", "days": 30, "sources": {"github": [{"name": "adb-tools", "url": "https://github.com/buyili/adb-tools", "description": "A simple GUI for ADB.", "stars": 0, "forks": 1, "language": "Dart", "pushedAt": "2026-12-26T15:16:45Z"}, {"name": "taskdeck", "url": "https://github.com/buyili/taskdeck", "description": "TaskDeck — Android/Flutter 构建操作台（Rust + CPUI，Windows 桌面）", "stars": 0, "forks": 0, "language": "Rust", "pushedAt": "2026-12-26T15:16:04Z"}, {"name": "adbtools-rust", "url": "https://github.com/buyili/adbtools-rust", "description": "ADB Tools 的 Rust + CPUI 重写版：无线调试连接与扫码配对、scrcpy 投屏、APK 安装、文件推送、命令控制台，自带 adb 与 scrcpy", "stars": 0, "forks": 0, "language": "Rust", "pushedAt": "2026-12-26T14:13:54Z"}, {"name": "vscode-run", "url": "https://github.com/buyili/vscode-run", "description": "", "stars": 0, "forks": 0, "language": "TypeScript", "pushedAt": "2026-12-13T07:08:56Z"}, {"name": "wallpaper_tools", "url": "https://github.com/buyili/wallpaper_tools", "description": "", "stars": 0, "forks": 0, "language": "Dart", "pushedAt": "2026-12-05T11:39:03Z"}, {"name": "oss-hub", "url": "https://github.com/buyili/oss-hub", "description": "", "stars": 0, "forks": 0, "language": "Kotlin", "pushedAt": "2026-12-03T12:34:30Z"}, {"name": "oss-hub-data", "url": "https://github.com/buyili/oss-hub-data", "description": "", "stars": 0, "forks": 0, "language": "", "pushedAt": "2026-12-03T08:47:26Z"}], "gitee": [{"name": "AutoStart", "url": "https://gitee.com/buyili/auto-start", "description": "", "stars": 0, "forks": 0, "language": "", "pushedAt": "2026-12-27T17:43:14+08:00"}, {"name": "NotifyBridge", "url": "https://gitee.com/buyili/notify-bridge", "description": "同步手机通知至电脑", "stars": 0, "forks": 0, "language": "", "pushedAt": "2026-12-26T01:50:13+08:00"}, {"name": "oss-hub", "url": "https://gitee.com/buyili/oss-hub", "description": "", "stars": 0, "forks": 0, "language": "", "pushedAt": "2026-12-06T20:07:30+08:00"}, {"name": "ShizukuAuto", "url": "https://gitee.com/buyili/shizuku-auto", "description": "", "stars": 0, "forks": 0, "language": "", "pushedAt": "2026-12-05T22:16:17+08:00"}]}}</script>
 
 <script>
   const USER = "buyili";
   const DAYS = 30;
 
-  function greet(){ alert("你好，这是 osshub-web 单文件页面！"); }
+  function greet(){ alert("你好，这是 osshub-web 静态快照首页！"); }
   function tick(){
     document.getElementById("time").textContent =
       "当前时间：" + new Date().toLocaleTimeString("zh-CN");
   }
   tick(); setInterval(tick, 1000);
-
-  const cutoff = () => Date.now() - DAYS * 86400 * 1000;
 
   function escapeHtml(s){
     return String(s).replace(/[&<>"']/g, c => (
@@ -114,86 +112,60 @@
     const d = new Date(iso);
     return isNaN(d) ? "—" : d.toLocaleDateString("zh-CN");
   }
-  function repoUrl(r, source){
-    if(source === "gitee") return "https://gitee.com/" + (r.full_name || (r.owner && r.owner.login) + "/" + r.path || "");
-    return r.html_url || "#";
-  }
 
-  function repoCard(r, source){
+  function repoCard(r){
     const a = document.createElement("a");
     a.className = "repo";
-    a.href = repoUrl(r, source);
+    a.href = r.url || "#";
     a.target = "_blank"; a.rel = "noopener";
-    const stars = r.stargazers_count ?? r.stars_count ?? 0;
-    const forks = r.forks_count ?? 0;
     a.innerHTML =
-      '<div class="name">' + escapeHtml(r.name || r.path || r.full_name) + '</div>' +
+      '<div class="name">' + escapeHtml(r.name) + '</div>' +
       (r.description ? '<div class="desc">' + escapeHtml(r.description) + '</div>' : '') +
       '<div class="meta">' +
-        '<span>⭐ ' + stars + '</span>' +
-        '<span>🍴 ' + forks + '</span>' +
+        '<span>⭐ ' + (r.stars ?? 0) + '</span>' +
+        '<span>🍴 ' + (r.forks ?? 0) + '</span>' +
         (r.language ? '<span>' + escapeHtml(r.language) + '</span>' : '') +
-        '<span>更新 ' + fmtDate(r.pushed_at || r.updated_at) + '</span>' +
+        '<span>更新 ' + fmtDate(r.pushedAt) + '</span>' +
       '</div>';
     return a;
   }
 
-  function render(listEl, countEl, repos, source){
+  function render(listEl, countEl, repos){
     listEl.innerHTML = "";
     countEl.textContent = repos.length ? repos.length + " 个" : "";
     if(!repos.length){
       listEl.innerHTML = '<div class="empty">最近 ' + DAYS + ' 天没有更新的仓库</div>';
       return;
     }
-    repos.forEach(r => listEl.appendChild(repoCard(r, source)));
+    repos.forEach(r => listEl.appendChild(repoCard(r)));
   }
 
-  function showError(listEl, msg){
-    listEl.innerHTML = '<div class="status error">' + escapeHtml(msg) + '</div>';
-  }
-
-  async function fetchJson(url){
-    const res = await fetch(url, { headers:{ Accept:"application/json" } });
-    if(!res.ok) throw new Error("HTTP " + res.status);
-    return res.json();
-  }
-
-  function recent(repos){
-    return (Array.isArray(repos) ? repos : [])
-      .filter(r => new Date(r.pushed_at || r.updated_at || 0).getTime() >= cutoff());
-  }
-
-  async function loadGithub(){
-    const listEl = document.getElementById("gh-list");
-    const countEl = document.getElementById("gh-count");
-    listEl.innerHTML = '<div class="status">加载中…</div>'; countEl.textContent = "";
+  function loadSnapshot(){
+    let snapshot;
     try{
-      const url = "https://api.github.com/users/" + USER + "/repos?per_page=100&sort=pushed";
-      const repos = await fetchJson(url);
-      render(listEl, countEl, recent(repos), "github");
+      snapshot = JSON.parse(document.getElementById("repos-data").textContent);
     }catch(e){
-      showError(listEl, "GitHub 加载失败：" + e.message + "（可能是网络限制或 API 速率限制）");
+      snapshot = null;
     }
-  }
-
-  async function loadGitee(){
-    const listEl = document.getElementById("gt-list");
-    const countEl = document.getElementById("gt-count");
-    listEl.innerHTML = '<div class="status">加载中…</div>'; countEl.textContent = "";
-    try{
-      const url = "https://gitee.com/api/v5/users/" + USER + "/repos?per_page=100&type=owner&sort=pushed";
-      const repos = await fetchJson(url);
-      render(listEl, countEl, recent(repos), "gitee");
-    }catch(e){
-      showError(listEl, "Gitee 加载失败：" + e.message);
+    const note = document.getElementById("snapshot-note");
+    if(!snapshot || !snapshot.sources){
+      note.textContent = "暂无快照数据，请先运行 python3 scripts/gen_repos.py";
+      note.classList.add("error");
+      return;
     }
+    if(snapshot.generatedAt){
+      const d = new Date(snapshot.generatedAt);
+      if(!isNaN(d)){
+        note.textContent =
+          "静态快照 · 生成于 " + d.toLocaleString("zh-CN") +
+          " · 实时数据见「动态仓库」二级页";
+      }
+    }
+    const sources = snapshot.sources || {};
+    render(document.getElementById("gh-list"), document.getElementById("gh-count"), sources.github || []);
+    render(document.getElementById("gt-list"), document.getElementById("gt-count"), sources.gitee || []);
   }
-
-  function loadAll(){
-    document.getElementById("status").textContent = "";
-    loadGithub(); loadGitee();
-  }
-  loadAll();
+  loadSnapshot();
 </script>
 </body>
 </html>

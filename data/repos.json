@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-12-27T09:56:12.716466+00:00",
+  "days": 30,
+  "sources": {
+    "github": [
+      {
+        "name": "adb-tools",
+        "url": "https://github.com/buyili/adb-tools",
+        "description": "A simple GUI for ADB.",
+        "stars": 0,
+        "forks": 1,
+        "language": "Dart",
+        "pushedAt": "2026-12-26T15:16:45Z"
+      },
+      {
+        "name": "taskdeck",
+        "url": "https://github.com/buyili/taskdeck",
+        "description": "TaskDeck — Android/Flutter 构建操作台（Rust + CPUI，Windows 桌面）",
+        "stars": 0,
+        "forks": 0,
+        "language": "Rust",
+        "pushedAt": "2026-12-26T15:16:04Z"
+      },
+      {
+        "name": "adbtools-rust",
+        "url": "https://github.com/buyili/adbtools-rust",
+        "description": "ADB Tools 的 Rust + CPUI 重写版：无线调试连接与扫码配对、scrcpy 投屏、APK 安装、文件推送、命令控制台，自带 adb 与 scrcpy",
+        "stars": 0,
+        "forks": 0,
+        "language": "Rust",
+        "pushedAt": "2026-12-26T14:13:54Z"
+      },
+      {
+        "name": "vscode-run",
+        "url": "https://github.com/buyili/vscode-run",
+        "description": "",
+        "stars": 0,
+        "forks": 0,
+        "language": "TypeScript",
+        "pushedAt": "2026-12-13T07:08:56Z"
+      },
+      {
+        "name": "wallpaper_tools",
+        "url": "https://github.com/buyili/wallpaper_tools",
+        "description": "",
+        "stars": 0,
+        "forks": 0,
+        "language": "Dart",
+        "pushedAt": "2026-12-05T11:39:03Z"
+      },
+      {
+        "name": "oss-hub",
+        "url": "https://github.com/buyili/oss-hub",
+        "description": "",
+        "stars": 0,
+        "forks": 0,
+        "language": "Kotlin",
+        "pushedAt": "2026-12-03T12:34:30Z"
+      },
+      {
+        "name": "oss-hub-data",
+        "url": "https://github.com/buyili/oss-hub-data",
+        "description": "",
+        "stars": 0,
+        "forks": 0,
+        "language": "",
+        "pushedAt": "2026-12-03T08:47:26Z"
+      }
+    ],
+    "gitee": [
+      {
+        "name": "AutoStart",
+        "url": "https://gitee.com/buyili/auto-start",
+        "description": "",
+        "stars": 0,
+        "forks": 0,
+        "language": "",
+        "pushedAt": "2026-12-27T17:43:14+08:00"
+      },
+      {
+        "name": "NotifyBridge",
+        "url": "https://gitee.com/buyili/notify-bridge",
+        "description": "同步手机通知至电脑",
+        "stars": 0,
+        "forks": 0,
+        "language": "",
+        "pushedAt": "2026-12-26T01:50:13+08:00"
+      },
+      {
+        "name": "oss-hub",
+        "url": "https://gitee.com/buyili/oss-hub",
+        "description": "",
+        "stars": 0,
+        "forks": 0,
+        "language": "",
+        "pushedAt": "2026-12-06T20:07:30+08:00"
+      },
+      {
+        "name": "ShizukuAuto",
+        "url": "https://gitee.com/buyili/shizuku-auto",
+        "description": "",
+        "stars": 0,
+        "forks": 0,
+        "language": "",
+        "pushedAt": "2026-12-05T22:16:17+08:00"
+      }
+    ]
+  }
+}

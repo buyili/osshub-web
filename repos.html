@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动态仓库 · osshub-web</title>
+<style>
+  :root{
+    --bg1:#1a1a2e; --bg2:#16213e; --bg3:#0f3460;
+    --accent:#4fc3f7; --text:#eaeaea; --muted:#9aa3b2;
+    --card:rgba(255,255,255,.05); --border:rgba(255,255,255,.1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    min-height:100vh; color:var(--text);
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+    padding:1.5rem 1rem 3rem;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.6rem;}
+  .topbar h1{font-size:1.3rem;letter-spacing:1px;}
+  .topbar h1 span{color:var(--accent);}
+  a.btn,button{
+    display:inline-block;padding:.5rem 1.2rem;font-size:.9rem;border:none;border-radius:8px;
+    background:var(--accent);color:#0f1626;cursor:pointer;text-decoration:none;
+    transition:transform .15s,opacity .15s;
+  }
+  a.btn:hover,button:hover{transform:translateY(-2px);opacity:.9;}
+  a.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+  .panel{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:16px;padding:1.2rem;
+  }
+  .panel h2{font-size:1.15rem;margin-bottom:.2rem;}
+  .panel .sub{color:var(--muted);font-size:.85rem;margin-bottom:1rem;}
+  .toolbar{display:flex;gap:.6rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap;}
+  .status{color:var(--muted);font-size:.85rem;}
+  .status.error{color:#ff8a80;}
+  .group{margin-bottom:1.1rem;}
+  .group:last-child{margin-bottom:0;}
+  .group h3{font-size:1rem;margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem;}
+  .badge{
+    font-size:.75rem;padding:.1rem .55rem;border-radius:999px;
+    background:rgba(79,195,247,.15);color:var(--accent);
+  }
+  .repo-list{display:flex;flex-direction:column;gap:.5rem;}
+  .repo{
+    display:block;padding:.7rem .85rem;text-decoration:none;color:inherit;
+    background:rgba(255,255,255,.04);border:1px solid var(--border);
+    border-radius:10px;transition:border-color .15s;
+  }
+  .repo:hover{border-color:var(--accent);}
+  .repo .name{font-weight:600;color:var(--accent);word-break:break-all;}
+  .repo .desc{color:var(--muted);font-size:.85rem;margin:.2rem 0;}
+  .repo .meta{color:var(--muted);font-size:.78rem;display:flex;gap:.8rem;flex-wrap:wrap;}
+  .empty{color:var(--muted);font-size:.9rem;padding:.4rem 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>动态仓库 · oss<span>hub</span>-web</h1>
+    <a class="btn ghost" href="index.html">← 返回首页</a>
+  </div>
+
+  <div class="panel">
+    <h2>buyili 最近 30 天更新的仓库</h2>
+    <div class="sub">数据来源：GitHub API 与 Gitee API v5（浏览器端直接请求，无需登录）</div>
+    <div class="toolbar">
+      <button onclick="loadAll()">刷新</button>
+      <span class="status" id="status"></span>
+    </div>
+
+    <div class="group">
+      <h3>GitHub <span class="badge" id="gh-count"></span></h3>
+      <div class="repo-list" id="gh-list"><div class="status">加载中…</div></div>
+    </div>
+
+    <div class="group">
+      <h3>Gitee <span class="badge" id="gt-count"></span></h3>
+      <div class="repo-list" id="gt-list"><div class="status">加载中…</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const USER = "buyili";
+  const DAYS = 30;
+
+  const cutoff = () => Date.now() - DAYS * 86400 * 1000;
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => (
+      {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+    ));
+  }
+  function fmtDate(iso){
+    if(!iso) return "—";
+    const d = new Date(iso);
+    return isNaN(d) ? "—" : d.toLocaleDateString("zh-CN");
+  }
+  function repoUrl(r, source){
+    if(source === "gitee") return "https://gitee.com/" + (r.full_name || (r.owner && r.owner.login) + "/" + r.path || "");
+    return r.html_url || "#";
+  }
+
+  function repoCard(r, source){
+    const a = document.createElement("a");
+    a.className = "repo";
+    a.href = repoUrl(r, source);
+    a.target = "_blank"; a.rel = "noopener";
+    const stars = r.stargazers_count ?? r.stars_count ?? 0;
+    const forks = r.forks_count ?? 0;
+    a.innerHTML =
+      '<div class="name">' + escapeHtml(r.name || r.path || r.full_name) + '</div>' +
+      (r.description ? '<div class="desc">' + escapeHtml(r.description) + '</div>' : '') +
+      '<div class="meta">' +
+        '<span>⭐ ' + stars + '</span>' +
+        '<span>🍴 ' + forks + '</span>' +
+        (r.language ? '<span>' + escapeHtml(r.language) + '</span>' : '') +
+        '<span>更新 ' + fmtDate(r.pushed_at || r.updated_at) + '</span>' +
+      '</div>';
+    return a;
+  }
+
+  function render(listEl, countEl, repos, source){
+    listEl.innerHTML = "";
+    countEl.textContent = repos.length ? repos.length + " 个" : "";
+    if(!repos.length){
+      listEl.innerHTML = '<div class="empty">最近 ' + DAYS + ' 天没有更新的仓库</div>';
+      return;
+    }
+    repos.forEach(r => listEl.appendChild(repoCard(r, source)));
+  }
+
+  function showError(listEl, msg){
+    listEl.innerHTML = '<div class="status error">' + escapeHtml(msg) + '</div>';
+  }
+
+  async function fetchJson(url){
+    const res = await fetch(url, { headers:{ Accept:"application/json" } });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }
+
+  function recent(repos){
+    return (Array.isArray(repos) ? repos : [])
+      .filter(r => new Date(r.pushed_at || r.updated_at || 0).getTime() >= cutoff());
+  }
+
+  async function loadGithub(){
+    const listEl = document.getElementById("gh-list");
+    const countEl = document.getElementById("gh-count");
+    listEl.innerHTML = '<div class="status">加载中…</div>'; countEl.textContent = "";
+    try{
+      const url = "https://api.github.com/users/" + USER + "/repos?per_page=100&sort=pushed";
+      const repos = await fetchJson(url);
+      render(listEl, countEl, recent(repos), "github");
+    }catch(e){
+      showError(listEl, "GitHub 加载失败：" + e.message + "（可能是网络限制或 API 速率限制）");
+    }
+  }
+
+  async function loadGitee(){
+    const listEl = document.getElementById("gt-list");
+    const countEl = document.getElementById("gt-count");
+    listEl.innerHTML = '<div class="status">加载中…</div>'; countEl.textContent = "";
+    try{
+      const url = "https://gitee.com/api/v5/users/" + USER + "/repos?per_page=100&type=owner&sort=pushed";
+      const repos = await fetchJson(url);
+      render(listEl, countEl, recent(repos), "gitee");
+    }catch(e){
+      showError(listEl, "Gitee 加载失败：" + e.message);
+    }
+  }
+
+  function loadAll(){
+    document.getElementById("status").textContent = "";
+    loadGithub(); loadGitee();
+  }
+  loadAll();
+</script>
+</body>
+</html>
