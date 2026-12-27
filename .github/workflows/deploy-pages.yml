@@ -1,0 +1,36 @@
+name: Deploy to GitHub Pages
+
+# 项目为纯静态站点（无构建步骤），push 到 main 分支时自动部署到 GitHub Pages
+on:
+  push:
+    branches: [main]
+
+# 只读仓库内容，Pages 部署需要写入权限与身份令牌
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只保留一个 Pages 部署，避免互相覆盖
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # 纯静态站点直接上传整个仓库目录
+          path: .
+
+      - name: Deploy to Pages
+        uses: actions/deploy-pages@v4
