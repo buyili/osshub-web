@@ -72,6 +72,7 @@
   .manual-entry .meta{color:var(--muted);font-size:.78rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.35rem;}
   .manual-entry .del{background:transparent;color:#ff8a80;border:1px solid rgba(255,138,128,.4);padding:.15rem .7rem;font-size:.78rem;border-radius:6px;}
   .manual-entry .del:hover{transform:none;opacity:1;background:rgba(255,138,128,.15);}
+  .manual-panel{margin-top:1.5rem;}
   .manual-hint{color:var(--muted);font-size:.8rem;margin-top:.5rem;}
   .manual-entry .note{color:var(--muted);font-size:.8rem;margin:.2rem 0 0;}
   .manual-status{color:var(--muted);font-size:.8rem;margin-top:.5rem;}
@@ -105,7 +106,7 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel manual-panel">
     <h2>手动收录 <span class="badge" id="manual-count"></span></h2>
     <div class="sub">不自动收录的仓库：表单临时收录（浏览器本地），或在 data/manual.json 中维护（快照生成后生效）；条目显示在上方 GitHub/Gitee 分类下</div>
     <form class="manual-form" id="manual-form">
@@ -336,6 +337,10 @@
       del.className = "del";
       del.textContent = "删除";
       del.addEventListener("click", () => {
+        const ok = window.confirm(
+          "确认删除已收录的仓库「" + (entry.name || entry.url) + "」？\n删除后无法恢复。"
+        );
+        if(!ok) return;
         const list = loadLocalManual();
         list.splice(entry.idx, 1);
         saveLocalManual(list);
