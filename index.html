@@ -59,6 +59,23 @@
   .repo .desc{color:var(--muted);font-size:.85rem;margin:.2rem 0;}
   .repo .meta{color:var(--muted);font-size:.78rem;display:flex;gap:.8rem;flex-wrap:wrap;}
   .empty{color:var(--muted);font-size:.9rem;padding:.4rem 0;}
+  .manual-form{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem;}
+  .manual-form input{flex:1 1 200px;padding:.5rem .7rem;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,.25);color:var(--text);font-size:.9rem;outline:none;}
+  .manual-form input::placeholder{color:var(--muted);}
+  .manual-form input:focus{border-color:var(--accent);}
+  .manual-form button{white-space:nowrap;}
+  .manual-entry{padding:.7rem .85rem;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;}
+  .manual-entry .head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;}
+  .manual-entry .name{color:var(--accent);font-weight:600;text-decoration:none;word-break:break-all;}
+  .manual-entry .tag{font-size:.72rem;padding:.05rem .55rem;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);white-space:nowrap;}
+  .manual-entry .desc{color:var(--muted);font-size:.85rem;margin:.2rem 0;}
+  .manual-entry .meta{color:var(--muted);font-size:.78rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.35rem;}
+  .manual-entry .del{background:transparent;color:#ff8a80;border:1px solid rgba(255,138,128,.4);padding:.15rem .7rem;font-size:.78rem;border-radius:6px;}
+  .manual-entry .del:hover{transform:none;opacity:1;background:rgba(255,138,128,.15);}
+  .manual-hint{color:var(--muted);font-size:.8rem;margin-top:.5rem;}
+  .manual-entry .note{color:var(--muted);font-size:.8rem;margin:.2rem 0 0;}
+  .manual-status{color:var(--muted);font-size:.8rem;margin-top:.5rem;}
+  .manual-status.error{color:#ff8a80;}
 </style>
 </head>
 <body>
@@ -86,6 +103,18 @@
       <h3>Gitee <span class="badge" id="gt-count"></span></h3>
       <div class="repo-list" id="gt-list"></div>
     </div>
+  </div>
+
+  <div class="panel">
+    <h2>手动收录 <span class="badge" id="manual-count"></span></h2>
+    <div class="sub">不自动收录的仓库：表单临时收录（浏览器本地），或在 data/manual.json 中维护（快照生成后生效）；条目显示在上方 GitHub/Gitee 分类下</div>
+    <form class="manual-form" id="manual-form">
+      <input id="manual-url" type="url" placeholder="仓库链接，如 https://github.com/buyili/xxx" required>
+      <input id="manual-desc" type="text" placeholder="备注（可选）">
+      <button type="submit">收录</button>
+    </form>
+    <div class="manual-hint" id="manual-hint"></div>
+    <div class="manual-status" id="manual-status" style="display:none"></div>
   </div>
 </div>
 
@@ -130,27 +159,291 @@
     return a;
   }
 
-  function render(listEl, countEl, repos){
+  let lastSnapshot = null;
+
+  function loadLocalManual(){
+    try{
+      const v = JSON.parse(localStorage.getItem("osshub.manual-local") || "[]");
+      if(!Array.isArray(v)) return [];
+      return v.map(e => {
+        if(!e || typeof e !== "object") return null;
+        const out = {...e};
+        // 旧格式（仅有 description 作为备注）迁移为 note
+        if(out.note === undefined && out.description){
+          out.note = out.description;
+          out.description = "";
+        }
+        return out;
+      }).filter(Boolean);
+    }catch(e){ return []; }
+  }
+
+  function saveLocalManual(list){
+    try{ localStorage.setItem("osshub.manual-local", JSON.stringify(list)); }catch(e){}
+  }
+
+  function parseManualUrl(url){
+    let host = "", path = "";
+    try{
+      const u = new URL(url);
+      host = u.hostname; path = u.pathname;
+    }catch(e){
+      return { name: url, source: "other", owner: "", repo: "" };
+    }
+    const parts = path.split("/").filter(Boolean);
+    const repo = parts.length ? parts[parts.length-1].replace(/\.git$/, "") : "";
+    const owner = parts.length >= 2 ? parts[parts.length-2] : "";
+    const source = host.indexOf("gitee.com") >= 0 ? "gitee"
+      : (host.indexOf("github.com") >= 0 ? "github" : "other");
+    return { name: repo || url, source, owner, repo };
+  }
+
+  function normalizeGiteeRepo(d, repo){
+    return {
+      name: d.name || d.path || repo,
+      description: d.description || "",
+      stars: d.stargazers_count ?? d.stars_count ?? 0,
+      forks: d.forks_count ?? 0,
+      language: d.language || "",
+      pushedAt: d.pushed_at || d.updated_at || "",
+    };
+  }
+
+  async function fetchGithubInfo(owner, repo){
+    const enc = encodeURIComponent;
+    const res = await fetch("https://api.github.com/repos/" + enc(owner) + "/" + enc(repo), {
+      headers:{ Accept:"application/vnd.github+json" },
+    });
+    if(!res.ok) throw new Error("GitHub API 返回 " + res.status + "（可能是速率限制）");
+    const d = await res.json();
+    if(!d || !(d.name || d.full_name)) throw new Error("GitHub 返回了非仓库数据");
+    return {
+      name: d.name || repo,
+      description: d.description || "",
+      stars: d.stargazers_count ?? 0,
+      forks: d.forks_count ?? 0,
+      language: d.language || "",
+      pushedAt: d.pushed_at || "",
+    };
+  }
+
+  async function fetchGiteeInfo(owner, repo){
+    const enc = encodeURIComponent;
+    // 优先：单仓库端点
+    try{
+      const res = await fetch("https://gitee.com/api/v5/repos/" + enc(owner) + "/" + enc(repo), {
+        headers:{ Accept:"application/json" },
+      });
+      if(res.ok){
+        const d = await res.json();
+        if(d && (d.name || d.path || d.full_name)) return normalizeGiteeRepo(d, repo);
+      }
+    }catch(e){ /* 降级到列表端点 */ }
+    // 兜底：用户仓库列表（与脚本/页头一致），最多翻 3 页
+    for(let page = 1; page <= 3; page++){
+      const res = await fetch("https://gitee.com/api/v5/users/" + enc(owner) + "/repos?per_page=100&page=" + page + "&type=owner&sort=pushed", {
+        headers:{ Accept:"application/json" },
+      });
+      if(!res.ok) throw new Error("Gitee 列表请求失败：HTTP " + res.status);
+      const d = await res.json();
+      if(!Array.isArray(d) || !d.length) break;
+      const hit = d.find(r => (r.path || r.name || "").toLowerCase() === repo.toLowerCase());
+      if(hit) return normalizeGiteeRepo(hit, repo);
+      if(d.length < 100) break;
+    }
+    throw new Error("找不到该仓库（Gitee）");
+  }
+
+  async function collectRepoInfo(parsed){
+    if(parsed.source === "github"){
+      if(!parsed.owner || !parsed.repo) throw new Error("无法解析 GitHub 仓库路径");
+      return fetchGithubInfo(parsed.owner, parsed.repo);
+    }
+    if(parsed.source === "gitee"){
+      if(!parsed.owner || !parsed.repo) throw new Error("无法解析 Gitee 仓库路径");
+      return fetchGiteeInfo(parsed.owner, parsed.repo);
+    }
+    throw new Error("来源未知（GitHub/Gitee 之外），无法获取仓库信息");
+  }
+
+  function showStatus(msg, isError){
+    const el = document.getElementById("manual-status");
+    if(!el) return;
+    if(!msg){
+      el.textContent = "";
+      el.style.display = "none";
+      return;
+    }
+    el.textContent = msg;
+    el.classList.toggle("error", !!isError);
+    el.style.display = "";
+  }
+
+  function currentManual(){
+    const staticItems = (lastSnapshot && Array.isArray(lastSnapshot.manual)) ? lastSnapshot.manual : [];
+    const local = loadLocalManual();
+    return staticItems.map(e => ({...e, local:false}))
+      .concat(local.map((e, i) => ({...e, local:true, idx:i})));
+  }
+
+  function manualCard(entry){
+    const local = !!entry.local;
+    const card = document.createElement("div");
+    card.className = "manual-entry";
+
+    const head = document.createElement("div");
+    head.className = "head";
+    const a = document.createElement("a");
+    a.className = "name";
+    a.href = entry.url || "#";
+    a.target = "_blank"; a.rel = "noopener";
+    a.textContent = entry.name || entry.url || "（无链接）";
+    head.appendChild(a);
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = "手动";
+    head.appendChild(tag);
+    card.appendChild(head);
+
+    if(entry.description){
+      const d = document.createElement("div");
+      d.className = "desc";
+      d.textContent = entry.description;
+      card.appendChild(d);
+    }
+
+    if(entry.note){
+      const n = document.createElement("div");
+      n.className = "note";
+      n.textContent = "备注：" + entry.note;
+      card.appendChild(n);
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const parts = [];
+    if(typeof entry.stars === "number") parts.push("⭐ " + entry.stars);
+    if(typeof entry.forks === "number") parts.push("🍴 " + entry.forks);
+    if(entry.language) parts.push(entry.language);
+    if(entry.pushedAt) parts.push("更新 " + fmtDate(entry.pushedAt));
+    else if(entry.addedAt) parts.push("收录于 " + entry.addedAt.slice(0, 10));
+    if(!parts.length) parts.push("手动收录");
+    const m = document.createElement("span");
+    m.textContent = parts.join(" · ");
+    meta.appendChild(m);
+    if(local){
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "删除";
+      del.addEventListener("click", () => {
+        const list = loadLocalManual();
+        list.splice(entry.idx, 1);
+        saveLocalManual(list);
+        renderPage();
+      });
+      meta.appendChild(del);
+    }
+    card.appendChild(meta);
+    return card;
+  }
+
+  function renderGroup(listEl, countEl, repos, manualEntries){
+    const total = repos.length + manualEntries.length;
     listEl.innerHTML = "";
-    countEl.textContent = repos.length ? repos.length + " 个" : "";
-    if(!repos.length){
+    countEl.textContent = total ? total + " 个" : "";
+    if(!total){
       listEl.innerHTML = '<div class="empty">最近 ' + DAYS + ' 天没有更新的仓库</div>';
       return;
     }
     repos.forEach(r => listEl.appendChild(repoCard(r)));
+    manualEntries.forEach(e => listEl.appendChild(manualCard(e)));
   }
+
+  function renderManualHeader(){
+    const manual = currentManual();
+    const countEl = document.getElementById("manual-count");
+    countEl.textContent = manual.length ? manual.length + " 个" : "";
+    const hint = document.getElementById("manual-hint");
+    const otherCount = manual.filter(e => e.source !== "github" && e.source !== "gitee").length;
+    if(otherCount){
+      hint.textContent = "另有 " + otherCount + " 条无法归入 GitHub/Gitee 分类的手动条目（默认不显示）";
+      hint.style.display = "";
+    }else{
+      hint.textContent = "";
+      hint.style.display = "none";
+    }
+  }
+
+  function renderPage(){
+    const sources = (lastSnapshot && lastSnapshot.sources) || {};
+    const manual = currentManual();
+    renderGroup(document.getElementById("gh-list"), document.getElementById("gh-count"),
+      sources.github || [], manual.filter(e => e.source === "github"));
+    renderGroup(document.getElementById("gt-list"), document.getElementById("gt-count"),
+      sources.gitee || [], manual.filter(e => e.source === "gitee"));
+    renderManualHeader();
+  }
+
+  document.getElementById("manual-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const url = document.getElementById("manual-url").value.trim();
+    const note = document.getElementById("manual-desc").value.trim();
+    if(!url) return;
+    const parsed = parseManualUrl(url);
+    const form = e.target;
+    const btn = form.querySelector("button");
+    const origLabel = btn ? btn.textContent : "收录";
+    if(btn){ btn.disabled = true; btn.textContent = "获取中…"; }
+    showStatus("");
+    let info = null, fetchError = null;
+    try{
+      info = await collectRepoInfo(parsed);
+    }catch(err){
+      fetchError = (err && err.message) || "获取失败";
+    }
+    const entry = {
+      name: (info && info.name) || parsed.name,
+      url: url,
+      description: (info && info.description) || "",
+      note: note || "",
+      source: parsed.source,
+      stars: info ? info.stars : undefined,
+      forks: info ? info.forks : undefined,
+      language: info ? info.language : "",
+      pushedAt: info ? info.pushedAt : "",
+      addedAt: new Date().toISOString(),
+      manual: true,
+      local: true,
+    };
+    const list = loadLocalManual();
+    list.unshift(entry);
+    saveLocalManual(list);
+    form.reset();
+    renderPage();
+    if(btn){ btn.disabled = false; btn.textContent = origLabel; }
+    if(info){
+      showStatus("已收录：" + entry.name + "（已同步基本信息）", false);
+    }else if(parsed.source === "github" || parsed.source === "gitee"){
+      showStatus("已收录：" + entry.name + "（仓库信息获取失败：" + fetchError + "）", true);
+    }else{
+      showStatus("已收录：" + entry.name + "（来源未知，未获取仓库信息）", false);
+    }
+  });
 
   function loadSnapshot(){
     let snapshot;
     try{
       snapshot = JSON.parse(document.getElementById("repos-data").textContent);
+      lastSnapshot = snapshot;
     }catch(e){
       snapshot = null;
+      lastSnapshot = null;
     }
     const note = document.getElementById("snapshot-note");
     if(!snapshot || !snapshot.sources){
       note.textContent = "暂无快照数据，请先运行 python3 scripts/gen_repos.py";
       note.classList.add("error");
+      renderManualHeader();
       return;
     }
     if(snapshot.generatedAt){
@@ -161,9 +454,7 @@
           " · 实时数据见「动态仓库」二级页";
       }
     }
-    const sources = snapshot.sources || {};
-    render(document.getElementById("gh-list"), document.getElementById("gh-count"), sources.github || []);
-    render(document.getElementById("gt-list"), document.getElementById("gt-count"), sources.gitee || []);
+    renderPage();
   }
   loadSnapshot();
 </script>

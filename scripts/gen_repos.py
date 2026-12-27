@@ -19,6 +19,7 @@ USER = "buyili"
 DAYS = 30
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "data" / "repos.json"
+MANUAL_FILE = ROOT / "data" / "manual.json"
 INDEX_FILE = ROOT / "index.html"
 HEADERS = {"User-Agent": "osshub-web-static-gen", "Accept": "application/json"}
 HTML_HEADERS = {"User-Agent": "Mozilla/5.0", "Accept": "text/html"}
@@ -163,6 +164,57 @@ def fetch_github():
 
 # ---------- 汇总 ----------
 
+def load_manual():
+    """读取手动收录列表（data/manual.json）。
+
+    支持两种格式：
+      [{"name": "...", "url": "...", "description": "...", "source": "github"}, ...]
+      {"items": [...]}
+    name 可省略（缺省从 url 推导）；source 可省略（缺省从 url 域名推导）。
+    """
+    if not MANUAL_FILE.exists():
+        return []
+    try:
+        data = json.loads(MANUAL_FILE.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        print(f"[manual] 读取失败：{exc}", file=sys.stderr)
+        return []
+    entries = data.get("items") if isinstance(data, dict) else data
+    if not isinstance(entries, list):
+        print("[manual] 格式不对：期望数组或 {\"items\": [...]}", file=sys.stderr)
+        return []
+    out = []
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        url = (item.get("url") or "").strip()
+        name = (item.get("name") or "").strip()
+        if not url and not name:
+            continue
+        if not name and url:
+            name = url.rstrip("/").removesuffix(".git").rstrip("/").split("/")[-1]
+        source = (item.get("source") or "").strip().lower()
+        if not source:
+            if "gitee.com" in url:
+                source = "gitee"
+            elif "github.com" in url:
+                source = "github"
+            else:
+                source = "other"
+        out.append({
+            "name": name or url,
+            "url": url,
+            "description": (item.get("description") or "").strip(),
+            "source": source,
+            "pushedAt": item.get("pushedAt") or "",
+            "stars": item.get("stars") or 0,
+            "forks": item.get("forks") or 0,
+            "language": (item.get("language") or "").strip(),
+            "manual": True,
+        })
+    return out
+
+
 def main():
     cutoff = datetime.now(timezone.utc) - timedelta(days=DAYS)
 
@@ -179,10 +231,12 @@ def main():
     gitee.sort(key=lambda r: r["pushedAt"], reverse=True)
     github.sort(key=lambda r: r["pushedAt"], reverse=True)
 
+    manual = load_manual()
     snapshot = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "days": DAYS,
         "sources": {"github": github, "gitee": gitee},
+        "manual": manual,
     }
 
     DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -206,7 +260,7 @@ def main():
 
     print(
         f"完成：GitHub {len(github)} 个（来源 {github_source}），"
-        f"Gitee {len(gitee)} 个，写入 {DATA_FILE}"
+        f"Gitee {len(gitee)} 个，手动 {len(manual)} 个，写入 {DATA_FILE}"
     )
 
 
