@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>osshub-web</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #eaeaea;
+  }
+  .card {
+    text-align: center;
+    padding: 3rem 2.5rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    max-width: 90vw;
+  }
+  h1 { font-size: 2.2rem; margin-bottom: .6rem; letter-spacing: 2px; }
+  h1 span { color: #4fc3f7; }
+  p { color: #aab; margin-bottom: 1.6rem; }
+  button {
+    padding: .6rem 1.6rem;
+    font-size: 1rem;
+    border: none;
+    border-radius: 8px;
+    background: #4fc3f7;
+    color: #0f1626;
+    cursor: pointer;
+    transition: transform .15s, opacity .15s;
+  }
+  button:hover { transform: translateY(-2px); opacity: .9; }
+  #time { margin-top: 1.2rem; color: #889; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>oss<span>hub</span>-web</h1>
+    <p>单文件网页项目 · 起步页面</p>
+    <button onclick="greet()">点我试试</button>
+    <div id="time"></div>
+  </div>
+<script>
+  function greet() {
+    alert("你好，这是 osshub-web 单文件页面！");
+  }
+  function tick() {
+    document.getElementById("time").textContent =
+      "当前时间：" + new Date().toLocaleTimeString("zh-CN");
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
